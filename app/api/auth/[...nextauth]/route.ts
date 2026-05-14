@@ -1,0 +1,54 @@
+import NextAuth from "next-auth";
+import DiscordProvider from "next-auth/providers/discord";
+
+const handler = NextAuth({
+  providers: [
+    DiscordProvider({
+      clientId: process.env.DISCORD_CLIENT_ID!,
+      clientSecret: process.env.DISCORD_CLIENT_SECRET!,
+      authorization: {
+        params: {
+          scope: "identify email",
+        },
+      },
+    }),
+  ],
+
+  secret: process.env.NEXTAUTH_SECRET,
+
+  callbacks: {
+    async jwt({ token, account, profile }) {
+      // Save the Discord user ID from the profile
+      if (profile && 'id' in profile) {
+        token.id = profile.id as string;
+      }
+      
+      // Save access token
+      if (account) {
+        token.accessToken = account.access_token;
+      }
+      
+      return token;
+    },
+    
+    async session({ session, token }) {
+      // Pass the Discord user ID to the session
+      if (token.id && session.user) {
+        session.user.id = token.id as string;
+      }
+      
+      // Pass access token
+      if (token.accessToken) {
+        session.accessToken = token.accessToken as string;
+      }
+      
+      return session;
+    },
+  },
+  
+  pages: {
+    signIn: "/",
+  },
+});
+
+export { handler as GET, handler as POST };
